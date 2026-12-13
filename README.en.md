@@ -57,20 +57,23 @@ A web application that signs users in with their Spotify account (**OAuth 2.0**)
 
 ```mermaid
 sequenceDiagram
-    actor U as User
+    autonumber
+    actor U as User (browser)
     participant A as Rewind (Django)
     participant S as Spotify
 
     U->>A: Clicks "Sign in with Spotify"
-    A->>S: Redirects to authorization
-    S->>U: Login and consent screen
-    U->>S: Grants access
-    S->>A: Redirects to /spotify/callback/ with a code
-    A->>S: Exchanges the code for access and refresh tokens
-    S-->>A: Tokens
-    A->>S: API calls with the access token
-    S-->>A: User data
-    A->>U: Renders the pages
+    A-->>U: Redirects the browser to Spotify's authorization page
+    U->>S: Opens the authorization page
+    S-->>U: Shows the login and consent screen
+    U->>S: Logs in and grants access
+    S-->>U: Redirects the browser to /spotify/callback/ with a code
+    U->>A: Requests the callback with the code
+    A->>S: Exchanges the code (with Client ID and Client Secret) for access and refresh tokens
+    S-->>A: Returns the tokens
+    A->>S: Calls the API with the access token
+    S-->>A: Returns the user data
+    A-->>U: Renders the pages
 ```
 
 ## 🧰 Stack

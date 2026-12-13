@@ -57,20 +57,23 @@ Aplicação web que autentica o usuário com a conta do Spotify (**OAuth 2.0**) 
 
 ```mermaid
 sequenceDiagram
-    actor U as Usuário
+    autonumber
+    actor U as Usuário (navegador)
     participant A as Rewind (Django)
     participant S as Spotify
 
     U->>A: Clica em "Entrar com Spotify"
-    A->>S: Redireciona para a autorização
-    S->>U: Tela de login e consentimento
-    U->>S: Autoriza o acesso
-    S->>A: Redireciona para /spotify/callback/ com um code
-    A->>S: Troca o code por access token e refresh token
-    S-->>A: Tokens
-    A->>S: Chamadas à API com o access token
-    S-->>A: Dados do usuário
-    A->>U: Renderiza as páginas
+    A-->>U: Redireciona o navegador para a página de autorização do Spotify
+    U->>S: Abre a página de autorização
+    S-->>U: Exibe a tela de login e consentimento
+    U->>S: Faz login e autoriza o acesso
+    S-->>U: Redireciona o navegador para /spotify/callback/ com um code
+    U->>A: Acessa o callback com o code
+    A->>S: Troca o code (com Client ID e Client Secret) por access token e refresh token
+    S-->>A: Retorna os tokens
+    A->>S: Chama a API com o access token
+    S-->>A: Retorna os dados do usuário
+    A-->>U: Renderiza as páginas
 ```
 
 ## 🧰 Stack
