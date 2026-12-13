@@ -1,0 +1,42 @@
+# ===== Segredos (NUNCA commitar) =====
+.env
+*.env
+.env.*
+!.env.example
+
+# Cache de token do Spotipy (contém access/refresh token)
+.cache
+.cache-*
+
+# ===== Dados locais e dumps =====
+db.sqlite3
+*.sqlite3
+*.sqlite3-journal
+backup*.json
+*backup*.json
+dumpdata*.json
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ===== Django =====
+staticfiles/
+media/
+
+# ===== Sistema e editores =====
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# ===== Arquivos soltos =====
+*.docx

@@ -1,0 +1,6 @@
+Django>=5.2,<5.3
+spotipy>=2.24
+django-environ>=0.11
+
+# PostgreSQL (opcional, só se USE_POSTGRES=True)
+# psycopg2-binary>=2.9
