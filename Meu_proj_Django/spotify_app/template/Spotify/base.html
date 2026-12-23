@@ -17,6 +17,13 @@
             <a class="navbar-brand" href="{% url 'rewind' %}">
                 <i class="fab fa-spotify"></i> Spotify Rewind
             </a>
+            {% if request.session.spotify_user_id %}
+            <div class="navbar-nav flex-row gap-3">
+                <a class="nav-link text-white" href="{% url 'rewind' %}">Rewind</a>
+                <a class="nav-link text-white" href="{% url 'reviews:index' %}">Avaliações</a>
+                <a class="nav-link text-white" href="{% url 'profile' %}">Perfil</a>
+            </div>
+            {% endif %}
         </div>
     </nav>
 

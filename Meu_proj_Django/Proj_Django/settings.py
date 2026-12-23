@@ -73,6 +73,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'spotify_app',
+    'reviews',
 ]
 
 MIDDLEWARE = [

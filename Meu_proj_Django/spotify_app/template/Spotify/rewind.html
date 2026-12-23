@@ -20,43 +20,18 @@
     </div>
 </div>
 
+{{ top_tracks|json_script:"rewind-data" }}
 <script>
-    // Dados das músicas do usuário vindos do Django
-    const tracks = [
-        {% for track in top_tracks %}
-        {
-            id: "{{ track.id }}",
-            name: "{{ track.name|escapejs }}",
-            artist: "{{ track.artist_names|escapejs }}",
-            plays: "{{ forloop.counter }}º",
-            image: "{% if track.image %}{{ track.image }}{% else %}https://via.placeholder.com/300x300/1a1917/f8f5f2?text=No+Image{% endif %}",
-            album: "{{ track.album|escapejs }}",
-            popularity: {{ track.popularity }},
-            preview_url: "{{ track.preview_url|default:'' }}",
-            external_url: "{{ track.external_url }}",
-            duration: {{ track.duration_ms }},
-            danceability: {{ track.danceability }},
-            energy: {{ track.energy }},
-            valence: {{ track.valence }}
-        }{% if not forloop.last %},{% endif %}
-        {% empty %}
-        {
-            id: "no-tracks",
-            name: "Nenhuma música encontrada",
-            artist: "Conecte-se ao Spotify",
-            plays: "0",
-            image: "https://via.placeholder.com/300x300/1a1917/f8f5f2?text=No+Music",
-            album: "",
-            popularity: 0,
-            preview_url: "",
-            external_url: "#",
-            duration: 0,
-            danceability: 0,
-            energy: 0,
-            valence: 0
-        }
-        {% endfor %}
-    ];
+    const tracks = JSON.parse(document.getElementById("rewind-data").textContent).map((track, index) => ({
+        id: track.id,
+        name: track.name,
+        artist: track.artist_names,
+        plays: (index + 1) + "º",
+        image: track.image || "",
+        album: track.album,
+        external_url: track.external_url,
+        duration: track.duration_ms
+    }));
 
     document.addEventListener("DOMContentLoaded", function () {
         const tracksContainer = document.querySelector(".tracks-container");
@@ -77,36 +52,51 @@
 
     // Renderizar itens das músicas
     function renderTracks(container) {
+        if (!tracks.length) {
+            container.textContent = "Nenhuma música encontrada.";
+            return;
+        }
         tracks.forEach((track) => {
             const trackItem = document.createElement("div");
             trackItem.classList.add("track-item");
             trackItem.dataset.id = track.id;
             trackItem.dataset.image = track.image;
 
-            // Converter duração de ms para mm:ss
             const minutes = Math.floor(track.duration / 60000);
-            const seconds = ((track.duration % 60000) / 1000).toFixed(0);
-            const duration = minutes + ":" + (seconds < 10 ? '0' : '') + seconds;
-
-            trackItem.innerHTML = `
-                <div class="track-info">
-                    <div class="track-name">${track.name}</div>
-                    <div class="track-artist">${track.artist}</div>
-                    <div class="track-details">
-                        <small>${track.album} • ${duration} • Popularidade: ${track.popularity}%</small>
-                    </div>
-                </div>
-                <div class="track-position">${track.plays}</div>
-            `;
-
-            // Adicionar evento de clique para abrir no Spotify
-            if (track.external_url !== "#") {
-                trackItem.style.cursor = "pointer";
-                trackItem.addEventListener("click", function() {
-                    window.open(track.external_url, '_blank');
-                });
-            }
-
+            const seconds = Math.floor(track.duration / 1000) % 60;
+            const duration = minutes + ":" + String(seconds).padStart(2, "0");
+            const info = document.createElement("div");
+            info.className = "track-info";
+            const name = document.createElement("div");
+            name.className = "track-name";
+            name.textContent = track.name;
+            const artist = document.createElement("div");
+            artist.className = "track-artist";
+            artist.textContent = track.artist;
+            const details = document.createElement("div");
+            details.className = "track-details";
+            const metadata = document.createElement("small");
+            metadata.textContent = track.album + " • " + duration;
+            const review = document.createElement("a");
+            review.href = "{% url 'reviews:index' %}track/" + encodeURIComponent(track.id) + "/";
+            review.textContent = "Avaliar ★";
+            review.style.cssText = "margin-left: 10px; color: #9fe5b3; font-weight: 700";
+            review.addEventListener("click", event => event.stopPropagation());
+            const spotifyLink = document.createElement("a");
+            spotifyLink.href = track.external_url;
+            spotifyLink.target = "_blank";
+            spotifyLink.rel = "noopener noreferrer";
+            spotifyLink.textContent = "Spotify";
+            spotifyLink.style.marginLeft = "10px";
+            spotifyLink.addEventListener("click", event => event.stopPropagation());
+            details.append(metadata, review, spotifyLink);
+            info.append(name, artist, details);
+            const position = document.createElement("div");
+            position.className = "track-position";
+            position.textContent = track.plays;
+            trackItem.append(info, position);
+            trackItem.style.cursor = "pointer";
+            trackItem.addEventListener("click", () => window.open(track.external_url, "_blank", "noopener,noreferrer"));
             container.appendChild(trackItem);
         });
     }
@@ -137,7 +127,7 @@
 
                 backgroundImage.style.transition = "none";
                 backgroundImage.style.transform = "scale(1.2)";
-                backgroundImage.src = imageUrl;
+                if (imageUrl) backgroundImage.src = imageUrl;
                 backgroundImage.style.opacity = "1";
 
                 requestAnimationFrame(() => {
@@ -157,6 +147,7 @@
     // Precarregar imagens
     function preloadImages() {
         tracks.forEach((track) => {
+            if (!track.image) return;
             const img = new Image();
             img.crossOrigin = "anonymous";
             img.src = track.image;

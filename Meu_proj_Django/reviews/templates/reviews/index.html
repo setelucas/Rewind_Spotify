@@ -1,0 +1,55 @@
+{% extends "reviews/base.html" %}
+{% block review_content %}
+<header class="review-hero">
+    <div class="eyebrow">REWIND / EXPLORAR</div>
+    <h1>O que você anda ouvindo?</h1>
+    <p>Descubra músicas, álbuns e artistas. Dê estrelas, escreva uma opinião e veja o que outros ouvintes acharam.</p>
+    <form method="get" class="review-search">
+        <label for="review-query" class="visually-hidden">Buscar no Spotify</label>
+        <input id="review-query" name="q" type="search" required maxlength="200" placeholder="Procure por nome..." value="{{ query }}">
+        <label for="review-kind" class="visually-hidden">Tipo de resultado</label>
+        <select id="review-kind" name="type">
+            {% for value, label in kinds %}<option value="{{ value }}" {% if value == kind %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button class="review-button" type="submit">Buscar</button>
+    </form>
+</header>
+{% if error %}<p role="alert" class="review-alert">{{ error }} <a href="{% url 'login' %}">Reconectar Spotify</a></p>{% endif %}
+{% if query and not error %}
+<section>
+    <h2>Resultados para “{{ query }}”</h2>
+    <div class="review-grid">
+    {% for result in results %}
+        <article class="review-card">
+            {% if result.image %}<img src="{{ result.image }}" alt="" loading="lazy">{% else %}<div class="cover-placeholder" aria-hidden="true">♪</div>{% endif %}
+            <div class="review-card-content">
+                <h3><a href="{% url 'reviews:detail' result.kind result.id %}">{{ result.title }}</a></h3>
+                <p>{{ result.artist }}</p>
+                <a class="text-link" href="{{ result.spotify_url }}" target="_blank" rel="noopener noreferrer"><i class="fab fa-spotify"></i> Abrir no Spotify</a>
+            </div>
+        </article>
+    {% empty %}<p>Nenhum resultado. Tente outro nome ou tipo de busca.</p>{% endfor %}
+    </div>
+    <div class="pagination-row">
+        {% if offset %}<a href="?q={{ query|urlencode }}&amp;type={{ kind }}&amp;offset={{ prev_offset }}">← Anterior</a>{% endif %}
+        {% if has_next %}<a href="?q={{ query|urlencode }}&amp;type={{ kind }}&amp;offset={{ next_offset }}">Próxima →</a>{% endif %}
+    </div>
+</section>
+{% endif %}
+<section>
+    <h2>Mais bem avaliados</h2>
+    <div class="review-list">
+    {% for item in top_items %}
+        <article><div><h3><a href="{% url 'reviews:detail' item.kind item.spotify_id %}">{{ item.title }}</a></h3><small>{{ item.get_kind_display }} · {{ item.count }} {% if item.count == 1 %}avaliação{% else %}avaliações{% endif %}</small> <a class="text-link" href="https://open.spotify.com/{{ item.kind }}/{{ item.spotify_id }}"><i class="fab fa-spotify"></i> Spotify</a></div><strong class="rating">★ {{ item.average|floatformat:1 }}/5</strong></article>
+    {% empty %}<p>O ranking aparecerá assim que houver avaliações.</p>{% endfor %}
+    </div>
+</section>
+<section>
+    <h2>Minhas avaliações</h2>
+    <div class="review-list">
+    {% for review in own_reviews %}
+        <article><div><h3><a href="{% url 'reviews:detail' review.item.kind review.item.spotify_id %}">{{ review.item.title }}</a></h3><small>{{ review.item.get_kind_display }}</small> <a class="text-link" href="https://open.spotify.com/{{ review.item.kind }}/{{ review.item.spotify_id }}"><i class="fab fa-spotify"></i> Spotify</a><p>{{ review.comment|truncatechars:180 }}</p></div><strong class="rating">★ {{ review.rating }}/5</strong></article>
+    {% empty %}<p>Você ainda não avaliou nenhum item. Comece pela busca.</p>{% endfor %}
+    </div>
+</section>
+{% endblock %}
