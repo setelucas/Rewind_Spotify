@@ -1,55 +1,55 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Spotify Rewind{% endblock %}</title>
-    
-    <!-- Bootstrap CSS -->
+    <meta name="theme-color" content="#151713">
+    <title>{% block title %}Rewind{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'Spotify_app/css/rewind_identity.css' %}">
+    {% block extra_head %}{% endblock %}
 </head>
-<body>
-    <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-success">
-        <div class="container">
-            <a class="navbar-brand" href="{% url 'rewind' %}">
-                <i class="fab fa-spotify"></i> Spotify Rewind
+<body class="rw-body">
+    <a class="rw-skip" href="#rw-main">Pular para o conteúdo</a>
+    <header class="rw-header">
+        <div class="rw-header-inner">
+            <a class="rw-wordmark" aria-label="Rewind início" href="{% if request.session.spotify_user_id %}{% url 'profile' %}{% else %}{% url 'home' %}{% endif %}">
+                <svg class="rw-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M15 5 2 16l13 11V5zM30 5 17 16l13 11V5z" fill="currentColor"/></svg>
+                <span>rewind<span class="rw-dot">.</span></span>
             </a>
             {% if request.session.spotify_user_id %}
-            <div class="navbar-nav flex-row gap-3">
-                <a class="nav-link text-white" href="{% url 'rewind' %}">Rewind</a>
-                <a class="nav-link text-white" href="{% url 'reviews:index' %}">Avaliações</a>
-                <a class="nav-link text-white" href="{% url 'profile' %}">Perfil</a>
-            </div>
+            <nav class="rw-nav" aria-label="Navegação principal">
+                {% with page=request.resolver_match.url_name app=request.resolver_match.app_name %}
+                <a {% if page == 'rewind' %}aria-current="page"{% endif %} href="{% url 'rewind' %}">Rewind</a>
+                <a {% if app == 'reviews' %}aria-current="page"{% endif %} href="{% url 'reviews:index' %}">Avaliações</a>
+                <a {% if page == 'profile' %}aria-current="page"{% endif %} href="{% url 'profile' %}">Perfil</a>
+                {% endwith %}
+            </nav>
+            <a class="rw-header-extra rw-signout" href="{% url 'logout' %}">Sair <span aria-hidden="true"><svg class="rw-arrow" viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>
+            {% else %}
+            <span class="rw-header-extra rw-edition">SEU DIÁRIO MUSICAL / 01</span>
             {% endif %}
         </div>
-    </nav>
-
-    <!-- Messages -->
+    </header>
     {% if messages %}
-        <div class="container mt-3">
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            {% endfor %}
+    <div class="rw-messages" aria-live="polite">
+        {% for message in messages %}
+        <div class="rw-message rw-message-{{ message.tags }}" role="status">
+            <span>{{ message }}</span><button type="button" aria-label="Fechar mensagem" onclick="this.parentElement.remove()">×</button>
         </div>
+        {% endfor %}
+    </div>
     {% endif %}
-
-    <!-- Main Content -->
-    <main>
-        {% block content %}
-        {% endblock %}
+    <main id="rw-main" class="rw-main">
+        {% block content %}{% endblock %}
     </main>
-
-    <!-- Bootstrap JS -->
+    <footer class="rw-footer">
+        <span>REWIND<span class="rw-dot">.</span> / A música fica.</span>
+        <span>Projeto independente. Integração com <a href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer">Spotify <svg class="rw-arrow" viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span>
+    </footer>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>
-
-
-
-

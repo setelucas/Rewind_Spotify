@@ -1,3 +1,8 @@
+"""Rotas de autenticação, perfil, retrospectiva e endpoints JSON legados.
+
+O roteador global inclui este conjunto tanto na raiz quanto sob /spotify/.
+"""
+
 from django.urls import path
 from . import views
 
