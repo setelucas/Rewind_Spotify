@@ -25,6 +25,7 @@ def clear_all_cache(request):
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('avaliacoes/', include('reviews.urls')),
     path('spotify/', include('spotify_app.urls')),
     path('', include('spotify_app.urls')),
     path('clear-all-cache/', clear_all_cache, name='clear_all_cache'),

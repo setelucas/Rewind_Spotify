@@ -124,50 +124,26 @@ def rewind(request):
             time_range='medium_term'  # últimos ~6 meses (mais próximo de 3 meses disponível)
         )
         
-        # Buscar dados adicionais para cada track
+        # Os campos audio_features/popularity podem não estar disponíveis no
+        # modo Personal. O Rewind só precisa dos metadados básicos do Top Tracks.
         tracks_data = []
-        for track in top_tracks['items']:
-            # Buscar informações de áudio da música
-            try:
-                audio_features = sp.audio_features([track['id']])[0]
-                track_info = {
-                    'id': track['id'],
-                    'name': track['name'],
-                    'artists': [artist['name'] for artist in track['artists']],
-                    'artist_names': ', '.join([artist['name'] for artist in track['artists']]),
-                    'album': track['album']['name'],
-                    'image': track['album']['images'][0]['url'] if track['album']['images'] else None,
-                    'preview_url': track.get('preview_url'),
-                    'external_url': track['external_urls']['spotify'],
-                    'duration_ms': track['duration_ms'],
-                    'popularity': track['popularity'],
-                    # Dados de áudio
-                    'danceability': audio_features['danceability'] if audio_features else 0,
-                    'energy': audio_features['energy'] if audio_features else 0,
-                    'valence': audio_features['valence'] if audio_features else 0,
-                    'tempo': audio_features['tempo'] if audio_features else 0,
-                }
-                tracks_data.append(track_info)
-            except Exception as e:
-                # Se falhar ao buscar audio features, adicionar sem eles
-                track_info = {
-                    'id': track['id'],
-                    'name': track['name'],
-                    'artists': [artist['name'] for artist in track['artists']],
-                    'artist_names': ', '.join([artist['name'] for artist in track['artists']]),
-                    'album': track['album']['name'],
-                    'image': track['album']['images'][0]['url'] if track['album']['images'] else None,
-                    'preview_url': track.get('preview_url'),
-                    'external_url': track['external_urls']['spotify'],
-                    'duration_ms': track['duration_ms'],
-                    'popularity': track['popularity'],
-                    'danceability': 0,
-                    'energy': 0,
-                    'valence': 0,
-                    'tempo': 0,
-                }
-                tracks_data.append(track_info)
-        
+        for track in top_tracks.get('items', []):
+            if not track or not track.get('id'):
+                continue
+            album = track.get('album') or {}
+            images = album.get('images') or []
+            artists = [artist['name'] for artist in track.get('artists', []) if artist.get('name')]
+            tracks_data.append({
+                'id': track['id'],
+                'name': track.get('name', ''),
+                'artists': artists,
+                'artist_names': ', '.join(artists),
+                'album': album.get('name', ''),
+                'image': images[0]['url'] if images else None,
+                'external_url': f"https://open.spotify.com/track/{track['id']}",
+                'duration_ms': track.get('duration_ms') or 0,
+            })
+
         context = {
             'top_tracks': tracks_data,
             'total_tracks': len(tracks_data),
@@ -498,7 +474,7 @@ def search_tracks(request):
                 'artist': ', '.join([artist['name'] for artist in item['artists']]),
                 'album': item['album']['name'],
                 'duration': duration,
-                'popularity': item['popularity'],
+                'popularity': item.get('popularity'),
                 'image': item['album']['images'][0]['url'] if item['album']['images'] else None,
                 'preview_url': item.get('preview_url'),
                 'external_url': item['external_urls']['spotify']

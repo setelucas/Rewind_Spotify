@@ -1,0 +1,13 @@
+{% extends "Spotify/base.html" %}
+{% load static %}
+{% block title %}Avaliações | Rewind{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'reviews/reviews.css' %}">
+<div class="review-shell">
+    <nav class="review-nav" aria-label="Navegação das avaliações">
+        <a href="{% url 'reviews:index' %}">← Explorar avaliações</a>
+        <a href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer"><i class="fab fa-spotify"></i> Spotify</a>
+    </nav>
+    {% block review_content %}{% endblock %}
+</div>
+{% endblock %}
