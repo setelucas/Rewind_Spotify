@@ -1,6 +1,6 @@
 # Rewind — avaliações musicais (MVP)
 
-O módulo `reviews` é uma extensão do projeto existente, voltada a portfólio e uso pessoal.
+O módulo `reviews` é uma extensão do projeto existente, voltada a portfólio e uso pessoal. O PR #1 contém a primeira implementação; a V3 aplica a identidade visual da V2 à busca, ranking, detalhe e formulário, sem alterar modelos ou player. Este guia descreve a versão de testes V3.
 
 ## Executar
 
@@ -14,7 +14,7 @@ python manage.py runserver
 
 Abra http://127.0.0.1:8000/, entre com a conta Spotify autorizada e use **Avaliações** no menu ou no perfil. Também é possível abrir diretamente http://127.0.0.1:8000/avaliacoes/ após o login.
 
-- Buscar música, álbum ou artista. Resultados paginados e links para o Spotify.
+- Buscar música, álbum ou artista selecionando o filtro visual. Resultados paginados e links para o Spotify.
 - Ver a página individual, nota média, quantidade de avaliações e comentários.
 - Avaliar diretamente de 1 a 5 estrelas, com comentário opcional de até 3.000 caracteres.
 - Ouvir com o player oficial incorporado, ou abrir no Spotify e voltar. O formulário também pode ser aberto por **Terminei · Avaliar**.
@@ -39,7 +39,7 @@ python manage.py makemigrations --check --dry-run
 python manage.py test
 ```
 
-O teste usa um banco isolado e mocks da API. É necessário testar o login e o player com uma conta Spotify real e credenciais próprias para confirmar o comportamento de ponta a ponta.
+A V1 contém nove testes e as versões V2/V3 contêm onze. Os testes usam um banco isolado e mocks da API. É necessário testar o login e o player com uma conta Spotify real e credenciais próprias para confirmar o comportamento de ponta a ponta.
 
 ## Limites do MVP
 
@@ -50,3 +50,5 @@ O teste usa um banco isolado e mocks da API. É necessário testar o login e o p
 - Antes de publicar, revisar OAuth (state, tokens e cache), segurança e política de dados do projeto. Para uma comunidade pública, separar o catálogo (por exemplo MusicBrainz) da integração com o Spotify.
 
 Fontes: [Spotify Developer Access](https://developer.spotify.com/personal/blog/2026-02-06-update-on-developer-access-and-platform-security), [Spotify Embeds](https://developer.spotify.com/personal/documentation/embeds), [Spotify iFrame API](https://developer.spotify.com/personal/documentation/embeds/references/iframe-api).
+
+Consulte também a [documentação de arquitetura](ARQUITETURA.md) e o [guia de desenvolvimento](GUIA_DESENVOLVIMENTO.md).

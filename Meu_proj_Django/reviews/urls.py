@@ -1,3 +1,5 @@
+"""Rotas do módulo de avaliações sob /avaliacoes/, namespace reviews."""
+
 from django.urls import path
 from . import views
 

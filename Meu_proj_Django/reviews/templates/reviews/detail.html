@@ -2,35 +2,49 @@
 {% load static %}
 {% block title %}{{ item.title }} | Rewind{% endblock %}
 {% block review_content %}
+<nav class="review-breadcrumb" aria-label="Você está em"><a href="{% url 'reviews:index' %}">← Avaliações</a><span class="rw-mono">/ {{ kind_label|upper }}</span></nav>
 {% if error %}<p role="alert" class="review-alert">{{ error }} Você ainda pode consultar e editar avaliações salvas.</p>{% endif %}
-<header class="review-hero item-hero">
-    {% if item.image %}<img class="item-cover" src="{{ item.image }}" alt="">{% else %}<div class="cover-placeholder item-cover" aria-hidden="true">♪</div>{% endif %}
-    <div>
-        <div class="eyebrow">{{ kind_label }}</div>
+<header class="review-item-hero">
+    <div class="review-item-cover">
+        {% if item.image %}<img src="{{ item.image }}" alt="Capa de {{ item.title }}">{% else %}<div class="review-cover-placeholder" aria-hidden="true">♪</div>{% endif %}
+        <div class="review-cover-caption"><span>{{ kind_label|upper }}</span><a href="{{ item.spotify_url }}" target="_blank" rel="noopener noreferrer">Spotify <svg class="rw-arrow" viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+    </div>
+    <div class="review-item-info">
+        <p class="rw-kicker"><span class="rw-signal"></span> REWIND / {{ kind_label|upper }}</p>
         <h1>{{ item.title }}</h1>
-        <p>{{ item.artist }}</p>
-        {% if summary.count %}
-        <strong class="rating large-rating">★ {{ summary.average|floatformat:1 }}/5</strong>
-        <span class="muted">· {{ summary.count }} {% if summary.count == 1 %}avaliação{% else %}avaliações{% endif %}</span>
-        {% else %}<p>Seja a primeira pessoa a avaliar.</p>{% endif %}
-        <p><a class="text-link" href="{{ item.spotify_url }}" target="_blank" rel="noopener noreferrer"><i class="fab fa-spotify"></i> Abrir no Spotify</a></p>
-        <div class="review-actions">
-            <button type="button" class="review-button" id="already-listened">{% if existing %}Editar avaliação{% else %}Já ouvi · Avaliar{% endif %}</button>
-            <button type="button" class="review-button secondary" id="listen-now">Ouvir agora</button>
+        {% if item.artist %}<p class="review-artist">{{ item.artist }}</p>{% endif %}
+        <div class="review-score-box">
+            <div>
+                <span class="rw-mono">NOTA DA COMUNIDADE</span>
+                {% if summary.count %}<div class="review-score"><strong>{{ summary.average|floatformat:1 }}</strong><span>/5</span></div><p>{{ summary.count }} {% if summary.count == 1 %}avaliação{% else %}avaliações{% endif %}</p>
+                {% else %}<div class="review-score"><strong>—</strong><span>/5</span></div><p>Seja a primeira pessoa a avaliar.</p>{% endif %}
+            </div>
+            <div>
+                <span class="rw-mono">SUA NOTA</span>
+                {% if existing %}<div class="review-score review-user-score"><strong>{{ existing.rating }}</strong><span>/5</span></div><p>Avaliação registrada</p>
+                {% else %}<div class="review-score"><strong>—</strong><span>/5</span></div><p>Ainda não avaliado</p>{% endif %}
+            </div>
+        </div>
+        <div class="rw-actions review-actions">
+            <button type="button" class="rw-button review-button" id="already-listened">{% if existing %}Editar avaliação{% else %}Já ouvi · Avaliar{% endif %} ★</button>
+            <button type="button" class="rw-button rw-button-outline" id="listen-now"><svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M6 3v14l11-7z"/></svg> Ouvir agora</button>
         </div>
     </div>
 </header>
-<section id="listening-panel" hidden aria-label="Player do Spotify"
+{# Os dados abaixo permitem ao player distinguir o término da faixa de uma prévia. #}
+<section id="listening-panel" class="review-panel" hidden aria-label="Player do Spotify"
     data-uri="{{ item.uri }}" data-kind="{{ item.kind }}" data-id="{{ item.id }}"
     data-end-uri="{% if item.kind == 'track' %}{{ item.uri }}{% elif item.last_track %}{{ item.last_track.uri }}{% endif %}"
     data-end-duration="{% if item.kind == 'track' %}{{ item.duration_ms }}{% elif item.last_track %}{{ item.last_track.duration_ms }}{% else %}0{% endif %}">
-    <h2>Ouvir antes de avaliar</h2>
-    <p>O player usa o Spotify. A reprodução completa ou prévia depende da conta e do navegador. Se preferir, ouça no aplicativo e volte para avaliar.</p>
+    <p class="rw-kicker"><span class="rw-signal"></span> PLAY / ESCUTE ANTES DE AVALIAR</p>
+    <h2>Ouvir agora</h2>
+    <p class="review-secondary-text">A reprodução completa ou prévia depende da sua conta e do navegador. Você também pode ouvir no Spotify e voltar para avaliar.</p>
     <div id="player-wrapper"><div id="spotify-player"></div></div>
     {% if item.kind == 'artist' %}<p>Ouça as músicas que desejar; quando estiver pronto, avalie o artista como um todo.</p>{% endif %}
-    <button type="button" id="finish-listening" class="review-button">Terminei · Avaliar</button>
+    <button type="button" id="finish-listening" class="rw-button review-button">Terminei · Avaliar</button>
 </section>
-<section class="review-panel" id="review-panel" {% if not show_form %}hidden{% endif %}>
+<section class="review-panel review-form-panel" id="review-panel" {% if not show_form %}hidden{% endif %}>
+    <p class="rw-kicker">LADO B / SUA OPINIÃO</p>
     <h2 tabindex="-1" id="review-heading">O que você achou?</h2>
     <form method="post">
         {% csrf_token %}
@@ -43,38 +57,41 @@
                 <label class="star-option">
                     {{ radio.tag }}
                     <span class="star-symbol" aria-hidden="true">★</span>
-                    <span class="star-label">{{ forloop.counter }}</span>
+                    <span class="star-label">{{ forloop.counter }}/5</span>
                     <span class="visually-hidden">{{ radio.choice_label }}</span>
                 </label>
                 {% endfor %}
             </div>
         </fieldset>
-        <label for="{{ form.comment.id_for_label }}">{{ form.comment.label }}</label>
+        <label for="{{ form.comment.id_for_label }}" class="review-comment-label">{{ form.comment.label }}</label>
         {{ form.comment.errors }}
         {{ form.comment }}
-        <p class="muted">Até 3.000 caracteres, opcional.</p>
-        <button class="review-button" type="submit">{% if existing %}Salvar edição{% else %}Publicar avaliação{% endif %}</button>
+        <div class="review-form-footer"><p class="rw-caption">Até 3.000 caracteres, opcional.</p><button class="rw-button review-button" type="submit">{% if existing %}Salvar edição{% else %}Publicar avaliação{% endif %}</button></div>
     </form>
 </section>
 {% if item.tracks %}
-<section>
-    <h2>Faixas do álbum</h2>
-    <div class="review-list">
+<section class="review-detail-section" aria-labelledby="review-album-heading">
+    <div class="rw-list-header"><div><p class="rw-kicker">TRACKLIST / ÁLBUM</p><h2 id="review-album-heading">Faixas do álbum</h2></div></div>
+    <ol class="review-ranking-list">
     {% for track in item.tracks %}
-    <article><h3><a href="{% url 'reviews:detail' 'track' track.id %}">{{ forloop.counter }}. {{ track.title }}</a></h3><a class="text-link" href="{{ track.spotify_url }}"><i class="fab fa-spotify"></i> Spotify</a></article>
+        <li><span class="rw-rank">{{ forloop.counter|stringformat:"02d" }}</span><div class="review-entry-copy"><h3><a href="{% url 'reviews:detail' 'track' track.id %}">{{ track.title }}</a></h3></div><a class="review-spotify" href="{{ track.spotify_url }}" target="_blank" rel="noopener noreferrer">Spotify <svg class="rw-arrow" viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
     {% endfor %}
-    </div>
-    {% if item.more_tracks %}<p><a href="{{ item.spotify_url }}">Ver todas as faixas no Spotify</a></p>{% endif %}
+    </ol>
+    {% if item.more_tracks %}<p><a class="review-text-link" href="{{ item.spotify_url }}">Ver todas as faixas no Spotify</a></p>{% endif %}
 </section>
 {% endif %}
-<section>
-    <h2>Avaliações da comunidade</h2>
-    <div class="review-list">
+<section class="review-detail-section" aria-labelledby="review-community-heading">
+    <div class="rw-list-header"><div><p class="rw-kicker">CRÍTICAS / COMUNIDADE</p><h2 id="review-community-heading">Avaliações da comunidade</h2></div><span class="rw-mono">{{ summary.count }} REGISTROS</span></div>
+    <div class="review-community-list">
     {% for review in reviews %}
-    <article><div><h3>{{ review.user.display_name|default:"Ouvinte" }}</h3><small>{{ review.updated_at|date:"d/m/Y" }}</small><p>{{ review.comment|linebreaksbr }}</p></div><strong class="rating">★ {{ review.rating }}/5</strong></article>
-    {% empty %}<p>Nenhuma avaliação publicada ainda.</p>{% endfor %}
+        <article>
+            <div class="review-comment-avatar" aria-hidden="true">{{ review.user.display_name|default:"O"|slice:":1"|upper }}</div>
+            <div class="review-entry-copy"><div class="review-comment-top"><h3>{{ review.user.display_name|default:"Ouvinte" }}</h3><span class="rw-mono">{{ review.updated_at|date:"d.m.Y" }}</span></div><p>{{ review.comment|linebreaksbr }}</p></div>
+            <strong class="review-rating">★ {{ review.rating }}<small>/5</small></strong>
+        </article>
+    {% empty %}<div class="review-empty"><strong>Nenhuma avaliação publicada ainda.</strong><p>Seja a primeira pessoa a deixar uma nota.</p></div>{% endfor %}
     </div>
 </section>
 <noscript><style>#review-panel[hidden]{display:block!important}</style><p>Você pode ouvir no Spotify e avaliar diretamente.</p></noscript>
-<script src="{% static 'reviews/player.js' %}" defer></script>
 {% endblock %}
+{% block scripts %}<script src="{% static 'reviews/player.js' %}" defer></script>{% endblock %}

@@ -1,157 +1,48 @@
 {% extends "Spotify/base.html" %}
-{% load static %}
-
-{% block title %}Seu Rewind Musical - Spotify Rewind{% endblock %}
-
+{% block title %}Em rotação | Rewind{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{% static 'Spotify_app/css/rewind_style.css' %}">
-
-<div id="background-image-container">
-    <img id="background-image" crossorigin="anonymous" alt="">
-</div>
-
-<a href="{% url 'profile' %}" class="back-button">
-    ← Voltar
-</a>
-
-<div class="container">
-    <div class="tracks-container">
-        <!-- As músicas serão renderizadas aqui pelo JavaScript -->
+<div class="rw-page rw-rewind">
+    <header class="rw-section-heading">
+        <div>
+            <p class="rw-kicker"><span class="rw-signal"></span> LADO A / {{ time_period|upper }}</p>
+            <h1>Em rotação<span class="rw-dot">.</span></h1>
+            <p>{{ spotify_user.custom_rewind_title|default:"Meu Rewind Musical" }} · As faixas que mais aparecem no seu Top Tracks.</p>
+        </div>
+        <div class="rw-heading-aside"><span class="rw-mono">SELEÇÃO DO SPOTIFY</span><strong>{{ total_tracks|stringformat:"02d" }}</strong><span>faixas no ranking</span></div>
+    </header>
+    {% if top_tracks %}
+    {% with first=top_tracks.0 %}
+    <div class="rw-rewind-grid">
+        <aside class="rw-feature" aria-label="Primeira colocada">
+            <span class="rw-feature-tag">#01 / MAIS OUVIDA</span>
+            <div class="rw-feature-cover">
+                {% if first.image %}<img src="{{ first.image }}" alt="Capa de {{ first.album }}" decoding="async">{% else %}<div class="rw-art-placeholder" aria-hidden="true"><span>♫</span></div>{% endif %}
+            </div>
+            <div class="rw-feature-copy">
+                <p class="rw-kicker">EM DESTAQUE</p>
+                <h2>{{ first.name }}</h2>
+                <p>{{ first.artist_names }}{% if first.album %} · {{ first.album }}{% endif %}</p>
+                <div class="rw-actions"><a class="rw-button" href="{% url 'reviews:detail' 'track' first.id %}">Avaliar <span aria-hidden="true">★</span></a><a class="rw-button rw-button-outline" href="{{ first.external_url }}" target="_blank" rel="noopener noreferrer">Spotify <svg class="rw-arrow" viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+            </div>
+        </aside>
+        <section class="rw-track-section" aria-labelledby="track-list-title">
+            <div class="rw-list-header"><h2 id="track-list-title">A lista completa</h2><span class="rw-mono">POSIÇÃO / FAIXA</span></div>
+            <ol class="rw-track-list">
+                {% for track in top_tracks %}
+                <li class="rw-track-row">
+                    <span class="rw-rank">{{ forloop.counter|stringformat:"02d" }}</span>
+                    <div class="rw-track-art">{% if track.image %}<img src="{{ track.image }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">♫</span>{% endif %}</div>
+                    <div class="rw-track-copy"><h3>{{ track.name }}</h3><p>{{ track.artist_names }}{% if track.album %} <span class="rw-track-album">· {{ track.album }}</span>{% endif %}</p></div>
+                    <span class="rw-duration">{{ track.duration|default:"—" }}</span>
+                    <div class="rw-row-actions"><a href="{% url 'reviews:detail' 'track' track.id %}" aria-label="Avaliar {{ track.name }}">★ <span>Avaliar</span></a><a class="rw-spotify-link" href="{{ track.external_url }}" target="_blank" rel="noopener noreferrer" aria-label="Ouvir {{ track.name }} no Spotify"><svg class="rw-arrow" viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span> Spotify</span></a></div>
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
     </div>
+    {% endwith %}
+    {% else %}
+    <div class="rw-empty"><h2>Ainda não há faixas em rotação.</h2><p>Ouça algumas músicas no Spotify e volte mais tarde.</p><a class="rw-button" href="{% url 'reviews:index' %}">Explorar avaliações <svg class="rw-arrow" viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M3 13 13 3M5 3h8v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+    {% endif %}
 </div>
-
-{{ top_tracks|json_script:"rewind-data" }}
-<script>
-    const tracks = JSON.parse(document.getElementById("rewind-data").textContent).map((track, index) => ({
-        id: track.id,
-        name: track.name,
-        artist: track.artist_names,
-        plays: (index + 1) + "º",
-        image: track.image || "",
-        album: track.album,
-        external_url: track.external_url,
-        duration: track.duration_ms
-    }));
-
-    document.addEventListener("DOMContentLoaded", function () {
-        const tracksContainer = document.querySelector(".tracks-container");
-        const backgroundImage = document.getElementById("background-image");
-        
-        // Renderizar músicas
-        renderTracks(tracksContainer);
-        
-        // Animação inicial
-        initialAnimation();
-        
-        // Precarregar imagens
-        preloadImages();
-        
-        // Configurar eventos de hover
-        setupHoverEvents(backgroundImage, tracksContainer);
-    });
-
-    // Renderizar itens das músicas
-    function renderTracks(container) {
-        if (!tracks.length) {
-            container.textContent = "Nenhuma música encontrada.";
-            return;
-        }
-        tracks.forEach((track) => {
-            const trackItem = document.createElement("div");
-            trackItem.classList.add("track-item");
-            trackItem.dataset.id = track.id;
-            trackItem.dataset.image = track.image;
-
-            const minutes = Math.floor(track.duration / 60000);
-            const seconds = Math.floor(track.duration / 1000) % 60;
-            const duration = minutes + ":" + String(seconds).padStart(2, "0");
-            const info = document.createElement("div");
-            info.className = "track-info";
-            const name = document.createElement("div");
-            name.className = "track-name";
-            name.textContent = track.name;
-            const artist = document.createElement("div");
-            artist.className = "track-artist";
-            artist.textContent = track.artist;
-            const details = document.createElement("div");
-            details.className = "track-details";
-            const metadata = document.createElement("small");
-            metadata.textContent = track.album + " • " + duration;
-            const review = document.createElement("a");
-            review.href = "{% url 'reviews:index' %}track/" + encodeURIComponent(track.id) + "/";
-            review.textContent = "Avaliar ★";
-            review.style.cssText = "margin-left: 10px; color: #9fe5b3; font-weight: 700";
-            review.addEventListener("click", event => event.stopPropagation());
-            const spotifyLink = document.createElement("a");
-            spotifyLink.href = track.external_url;
-            spotifyLink.target = "_blank";
-            spotifyLink.rel = "noopener noreferrer";
-            spotifyLink.textContent = "Spotify";
-            spotifyLink.style.marginLeft = "10px";
-            spotifyLink.addEventListener("click", event => event.stopPropagation());
-            details.append(metadata, review, spotifyLink);
-            info.append(name, artist, details);
-            const position = document.createElement("div");
-            position.className = "track-position";
-            position.textContent = track.plays;
-            trackItem.append(info, position);
-            trackItem.style.cursor = "pointer";
-            trackItem.addEventListener("click", () => window.open(track.external_url, "_blank", "noopener,noreferrer"));
-            container.appendChild(trackItem);
-        });
-    }
-
-    // Animação inicial para os itens
-    function initialAnimation() {
-        const trackItems = document.querySelectorAll(".track-item");
-        
-        trackItems.forEach((item, index) => {
-            item.style.opacity = "0";
-            item.style.transform = "translateY(20px)";
-            
-            setTimeout(() => {
-                item.style.transition = "opacity 0.8s ease, transform 0.8s ease";
-                item.style.opacity = "1";
-                item.style.transform = "translateY(0)";
-            }, index * 60);
-        });
-    }
-
-    // Configurar eventos de hover
-    function setupHoverEvents(backgroundImage, tracksContainer) {
-        const trackItems = document.querySelectorAll(".track-item");
-
-        trackItems.forEach((item) => {
-            item.addEventListener("mouseenter", function () {
-                const imageUrl = this.dataset.image;
-
-                backgroundImage.style.transition = "none";
-                backgroundImage.style.transform = "scale(1.2)";
-                if (imageUrl) backgroundImage.src = imageUrl;
-                backgroundImage.style.opacity = "1";
-
-                requestAnimationFrame(() => {
-                    requestAnimationFrame(() => {
-                        backgroundImage.style.transition = "transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94)";
-                        backgroundImage.style.transform = "scale(1.0)";
-                    });
-                });
-            });
-        });
-
-        tracksContainer.addEventListener("mouseleave", function () {
-            backgroundImage.style.opacity = "0";
-        });
-    }
-
-    // Precarregar imagens
-    function preloadImages() {
-        tracks.forEach((track) => {
-            if (!track.image) return;
-            const img = new Image();
-            img.crossOrigin = "anonymous";
-            img.src = track.image;
-        });
-    }
-</script>
 {% endblock %}
